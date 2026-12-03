@@ -1,0 +1,27 @@
+{
+  "name": "codealpha-project-management-tool",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Collaborative Project Management Tool (Kanban + Real-Time WebSockets + Enterprise Security & Performance + SEO)",
+  "workspaces": [
+    "packages/shared",
+    "apps/api",
+    "apps/web"
+  ],
+  "scripts": {
+    "dev:api": "npm run dev --workspace=@pmt/api",
+    "dev:web": "npm run dev --workspace=@pmt/web",
+    "build": "npm run build --workspace=@pmt/shared && npm run build --workspace=@pmt/api && npm run build --workspace=@pmt/web",
+    "build:shared": "npm run build --workspace=@pmt/shared",
+    "build:api": "npm run build --workspace=@pmt/api",
+    "build:web": "npm run build --workspace=@pmt/web",
+    "test": "npm run test --workspace=@pmt/shared && npm run test --workspace=@pmt/api",
+    "db:generate": "npm run db:generate --workspace=@pmt/api",
+    "db:push": "npm run db:push --workspace=@pmt/api",
+    "db:seed": "npm run db:seed --workspace=@pmt/api",
+    "typecheck": "npm run typecheck --workspace=@pmt/shared && npm run typecheck --workspace=@pmt/api && npm run typecheck --workspace=@pmt/web"
+  },
+  "engines": {
+    "node": ">=22.0.0"
+  }
+}

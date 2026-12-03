@@ -1,0 +1,215 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id                  String   @id
+  name                String
+  email               String   @unique
+  passwordHash        String   @map("password_hash")
+  avatarUrl           String?  @map("avatar_url")
+  jobTitle            String?  @map("job_title")
+  isActive            Boolean  @default(true) @map("is_active")
+  failedLoginAttempts Int      @default(0) @map("failed_login_attempts")
+  lockedUntil         DateTime? @map("locked_until")
+  createdAt           DateTime @default(now()) @map("created_at")
+  updatedAt           DateTime @updatedAt @map("updated_at")
+
+  refreshTokens       RefreshToken[]
+  ownedProjects       Project[]        @relation("ProjectOwner")
+  memberships         ProjectMember[]
+  createdTasks        Task[]           @relation("TaskCreator")
+  assignedTasks       TaskAssignee[]
+  comments            TaskComment[]
+  uploadedAttachments TaskAttachment[]
+  activityLogs        ActivityLog[]
+  notifications       Notification[]
+
+  @@map("users")
+}
+
+model RefreshToken {
+  id        String   @id
+  userId    String   @map("user_id")
+  familyId  String   @map("family_id")
+  tokenHash String   @unique @map("token_hash")
+  isRevoked Boolean  @default(false) @map("is_revoked")
+  userAgent String?  @map("user_agent")
+  ipAddress String?  @map("ip_address")
+  expiresAt DateTime @map("expires_at")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, isRevoked])
+  @@index([familyId])
+  @@index([expiresAt])
+  @@map("refresh_tokens")
+}
+
+model Project {
+  id          String   @id
+  ownerId     String   @map("owner_id")
+  slug        String   @unique
+  name        String
+  description String   @default("")
+  themeColor  String   @default("#6366f1") @map("theme_color")
+  visibility  String   @default("private") // private | public_readonly
+  status      String   @default("active") // active | archived
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  owner         User            @relation("ProjectOwner", fields: [ownerId], references: [id], onDelete: Cascade)
+  members       ProjectMember[]
+  lists         BoardList[]
+  tasks         Task[]
+  activityLogs  ActivityLog[]
+  notifications Notification[]
+
+  @@index([ownerId])
+  @@index([visibility, status])
+  @@map("projects")
+}
+
+model ProjectMember {
+  id        String   @id
+  projectId String   @map("project_id")
+  userId    String   @map("user_id")
+  role      String   @default("member") // owner | admin | member | viewer
+  joinedAt  DateTime @default(now()) @map("joined_at")
+
+  project Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([projectId, userId])
+  @@index([userId, projectId])
+  @@map("project_members")
+}
+
+model BoardList {
+  id           String   @id
+  projectId    String   @map("project_id")
+  title        String
+  positionRank String   @map("position_rank")
+  isDoneColumn Boolean  @default(false) @map("is_done_column")
+  createdAt    DateTime @default(now()) @map("created_at")
+  updatedAt    DateTime @updatedAt @map("updated_at")
+
+  project Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  tasks   Task[]
+
+  @@index([projectId, positionRank])
+  @@map("board_lists")
+}
+
+model Task {
+  id           String    @id
+  projectId    String    @map("project_id")
+  listId       String    @map("list_id")
+  title        String
+  description  String    @default("")
+  priority     String    @default("medium") // low | medium | high | critical
+  positionRank String    @map("position_rank")
+  version      Int       @default(1)
+  dueDate      DateTime? @map("due_date")
+  createdBy    String    @map("created_by")
+  createdAt    DateTime  @default(now()) @map("created_at")
+  updatedAt    DateTime  @updatedAt @map("updated_at")
+
+  project     Project          @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  list        BoardList        @relation(fields: [listId], references: [id], onDelete: Cascade)
+  creator     User             @relation("TaskCreator", fields: [createdBy], references: [id], onDelete: Cascade)
+  assignees   TaskAssignee[]
+  comments    TaskComment[]
+  attachments TaskAttachment[]
+  activities  ActivityLog[]
+
+  @@index([projectId, listId, positionRank])
+  @@index([projectId, priority])
+  @@index([listId, positionRank])
+  @@map("tasks")
+}
+
+model TaskAssignee {
+  taskId     String   @map("task_id")
+  userId     String   @map("user_id")
+  assignedAt DateTime @default(now()) @map("assigned_at")
+
+  task Task @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([taskId, userId])
+  @@index([userId, taskId])
+  @@map("task_assignees")
+}
+
+model TaskComment {
+  id          String   @id
+  taskId      String   @map("task_id")
+  userId      String   @map("user_id")
+  commentBody String   @map("comment_body")
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  task Task @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([taskId, createdAt])
+  @@map("task_comments")
+}
+
+model TaskAttachment {
+  id           String   @id
+  taskId       String   @map("task_id")
+  uploadedById String   @map("uploaded_by")
+  originalName String   @map("original_name")
+  storageKey   String   @unique @map("storage_key")
+  mimeType     String   @map("mime_type")
+  sizeBytes    Int      @map("size_bytes")
+  createdAt    DateTime @default(now()) @map("created_at")
+
+  task       Task @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  uploadedBy User @relation(fields: [uploadedById], references: [id], onDelete: Cascade)
+
+  @@index([taskId, createdAt])
+  @@map("task_attachments")
+}
+
+model ActivityLog {
+  id           String   @id
+  projectId    String   @map("project_id")
+  taskId       String?  @map("task_id")
+  actorId      String   @map("actor_id")
+  actionType   String   @map("action_type")
+  metadataJson String   @default("{}") @map("metadata_json")
+  createdAt    DateTime @default(now()) @map("created_at")
+
+  project Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  task    Task?   @relation(fields: [taskId], references: [id], onDelete: SetNull)
+  actor   User    @relation(fields: [actorId], references: [id], onDelete: Cascade)
+
+  @@index([projectId, createdAt])
+  @@index([taskId, createdAt])
+  @@map("activity_logs")
+}
+
+model Notification {
+  id          String   @id
+  userId      String   @map("user_id")
+  projectId   String?  @map("project_id")
+  type        String
+  payloadJson String   @default("{}") @map("payload_json")
+  isRead      Boolean  @default(false) @map("is_read")
+  createdAt   DateTime @default(now()) @map("created_at")
+
+  user    User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  project Project? @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  @@index([userId, isRead, createdAt])
+  @@map("notifications")
+}
