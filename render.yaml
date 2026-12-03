@@ -18,9 +18,9 @@ services:
       npm run build:shared &&
       npx prisma generate --schema=apps/api/prisma/schema.postgresql.prisma &&
       npm run build:api
-    preDeployCommand: >-
-      npx prisma db push --schema=apps/api/prisma/schema.postgresql.prisma --accept-data-loss
-    startCommand: npm run start --workspace=@pmt/api
+    startCommand: >-
+      npx prisma db push --schema=apps/api/prisma/schema.postgresql.prisma &&
+      npm run start --workspace=@pmt/api
     healthCheckPath: /health/ready
     envVars:
       - key: NODE_VERSION
