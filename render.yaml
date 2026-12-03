@@ -14,7 +14,7 @@ services:
     runtime: node
     plan: free
     buildCommand: >-
-      npm install &&
+      npm install --include=dev &&
       npm run build:shared &&
       npx prisma generate --schema=apps/api/prisma/schema.postgresql.prisma &&
       npm run build:api
@@ -56,7 +56,7 @@ services:
     runtime: node
     plan: free
     buildCommand: >-
-      npm install &&
+      npm install --include=dev &&
       npm run build:shared &&
       npm run build:web
     startCommand: npm run start --workspace=@pmt/web
