@@ -1,7 +1,9 @@
 import type { ApiSuccessResponse, ProblemDetailsError, UserSummaryDTO } from '@pmt/shared';
 import { getSocketId } from './socket';
 
-export const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:4000';
+export const API_BASE_URL = (
+  process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:4000'
+).replace(/\/+$/, '');
 
 // Access token kept strictly in memory (never localStorage) to eliminate XSS token theft
 let inMemoryAccessToken: string | null = null;

@@ -46,9 +46,8 @@ services:
       # Optional: connect Upstash Redis or Render Key Value for distributed rate limiting & Socket adapter
       - key: REDIS_URL
         value: ""
-      # Replace with your deployed frontend URL after first deploy (no trailing slash)
       - key: CORS_ORIGINS
-        value: https://kanbanflow-web.onrender.com
+        sync: false
 
   # 2. Next.js 15 Frontend (SSR/SSG SEO + Kanban App)
   - type: web
@@ -65,8 +64,7 @@ services:
         value: "24"
       - key: NODE_ENV
         value: production
-      # Replace with your deployed API & Web URLs (no trailing slash)
       - key: NEXT_PUBLIC_API_URL
-        value: https://kanbanflow-api.onrender.com
+        sync: false
       - key: NEXT_PUBLIC_SITE_URL
-        value: https://kanbanflow-web.onrender.com
+        sync: false
