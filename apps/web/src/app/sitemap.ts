@@ -1,5 +1,7 @@
 import type { MetadataRoute } from 'next';
 
+export const dynamic = 'force-dynamic';
+
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? 'http://localhost:3000';
   const apiUrl = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:4000';
@@ -22,7 +24,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   // Dynamically include public read-only showcase boards for organic SEO discovery
   try {
     const res = await fetch(`${apiUrl}/api/v1/public/projects/sitemap-slugs`, {
-      next: { revalidate: 300 },
+      cache: 'no-store',
+      signal: AbortSignal.timeout(4000),
     });
     if (res.ok) {
       const json = (await res.json()) as { data?: Array<{ slug: string; updatedAt: string }> };

@@ -41,6 +41,7 @@ async function fetchPublicBoard(slug: string): Promise<PublicBoardPayload | null
   try {
     const res = await fetch(`${API_URL}/api/v1/public/projects/${encodeURIComponent(slug)}`, {
       next: { revalidate: 60 },
+      signal: AbortSignal.timeout(5000),
     });
     if (!res.ok) return null;
     const json = (await res.json()) as { data?: PublicBoardPayload };
